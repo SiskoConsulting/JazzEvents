@@ -1,4 +1,4 @@
-import { $, h, plural, scoreEl, applyBrand, brandBar, avatarEl, LETTERS, slugFromPath, connect, countdown, playerUrl } from "/common.js";
+import { $, h, scoreEl, applyBrand, brandBar, avatarEl, LETTERS, slugFromPath, connect, countdown, playerUrl } from "/common.js";
 
 const BOOT = window.BOOT || {};
 const explicitSlug = slugFromPath();
@@ -17,13 +17,12 @@ const live = connect({
   },
 });
 
-const stageLabel = { lobby: "Lobby", ready: "Get ready", question: "Question", reveal: "Answer", leaderboard: "Leaderboard", ended: "Final results" };
 const qrImg = (size) => h("img", { src: "/qr.svg?d=" + encodeURIComponent(playerUrl(S.quiz.slug, S.quiz.active)), alt: "QR code", style: { width: size, height: size } });
 const shortUrl = () => playerUrl(S.quiz.slug, S.quiz.active).replace(/^https?:\/\//, "").replace(/\/$/, "");
 
 function top() {
   const b = S?.brand || BOOT.brand;
-  return h("div", { class: "s-top" }, brandBar(b), S ? h("div", { class: "pills" }, h("span", { class: "pill" }, stageLabel[S.stage] || ""), h("span", { class: "pill" }, plural(S.players, "player"))) : null);
+  return h("div", { class: "s-top" }, brandBar(b));
 }
 
 function qSize(t) {
@@ -45,14 +44,10 @@ function render() {
 }
 
 function update() {
-  // Lightweight in-place updates (player counts, answered, wall, leaderboard rows)
+  // Lightweight in-place updates (name wall, leaderboard rows)
   $(".s-top")?.replaceWith(top());
-  const ans = $("#answered");
-  if (ans) ans.textContent = `${S.answered}/${S.players}`;
   const wall = $("#wall");
   if (wall) drawWall(wall);
-  const cnt = $("#pcount");
-  if (cnt) cnt.textContent = S.players;
   const lb = $("#lb");
   if (lb) drawBoard(lb, S.stage === "ended");
 }
@@ -66,7 +61,6 @@ function lobby(body) {
         h("div", { class: "lbl" }, "Join the quiz"),
         h("div", { class: "title" }, S.quiz.title),
         h("div", { class: "join" }, "Scan the code or visit ", h("span", { class: "u" }, shortUrl())),
-        h("div", { class: "lbl", style: { marginTop: "4cqh" } }, h("span", { id: "pcount" }, S.players), " joined"),
         wall),
       h("div", { class: "bigqr" }, qrImg("100%")))
   );
@@ -106,7 +100,6 @@ function foot(withStats) {
   const timer = h("div", { class: "stat timer" }, h("div", { class: "n" }), h("div", { class: "lbl" }, "Seconds"));
   const info = h("div", { class: "info" });
   if (withStats) {
-    info.append(h("div", { class: "stat" }, h("div", { class: "n", id: "answered" }, `${S.answered}/${S.players}`), h("div", { class: "lbl" }, "Answered")));
     if (S.stage === "question" && S.deadline) {
       info.append(timer);
       stopTimer = countdown(timer.firstChild, S.deadline, live.serverNow);
@@ -125,7 +118,7 @@ function board(body) {
 
 function drawBoard(lb, final) {
   const rows = S.top;
-  if (!rows.length) return lb.replaceChildren(h("div", { class: "lbl" }, "No players yet"));
+  if (!rows.length) return lb.replaceChildren(h("div", { class: "lbl" }, "Standings will appear here"));
   const row = (r, i) => h("div", { class: "lbrow", style: { animationDelay: i * 40 + "ms" } }, h("span", { class: "rk" }, r.rank), avatarEl(r.avatar, r.name, Math.round(innerHeight * 0.055)), h("span", { class: "nm" }, r.name), scoreEl(r.score));
   if (final && rows.length >= 3) {
     const pod = (r, hgt, d) => h("div", { class: "pod", style: { animationDelay: d + "ms" } }, avatarEl(r.avatar, r.name, Math.round(innerHeight * (hgt > 20 ? 0.11 : 0.085))), h("div", { class: "nm" }, r.name), h("div", { class: "blk", style: { height: hgt + "cqh" } }, scoreEl(r.score, "")));

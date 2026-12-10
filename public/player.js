@@ -157,7 +157,7 @@ function standings(final) {
   return h("div", { class: "stack" },
     h("div", { class: "label" }, final ? "Final results" : "Leaderboard"),
     h("h1", { class: "h1 big" }, `You're #${ME.rank}`),
-    h("p", { class: "muted", style: { fontSize: "18px", marginTop: "4px" } }, `${plural(ME.score, "point")} · ${plural(S.players, "player")}`),
+    h("p", { class: "muted", style: { fontSize: "18px", marginTop: "4px" } }, plural(ME.score, "point")),
     h("div", { style: { marginTop: "18px" } }, rows.map((r) => h("div", { class: "lb-row" + (r.name === ME.name && r.score === ME.score ? " mine" : "") }, h("span", { class: "rk" }, r.rank), avatarEl(r.avatar, r.name, 36), h("span", {}, r.name), scoreEl(r.score))))
   );
 }

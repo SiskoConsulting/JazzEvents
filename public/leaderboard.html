@@ -31,7 +31,7 @@
   <div class="label more" id="more"></div>
 </div>
 <script type="module">
-  import { $, h, plural, scoreEl, applyBrand, brandBar, avatarEl, slugFromPath, connect } from "/common.js";
+  import { $, h, scoreEl, applyBrand, brandBar, avatarEl, slugFromPath, connect } from "/common.js";
   const BOOT = window.BOOT || {};
   const explicitSlug = slugFromPath();
   const slug = explicitSlug || BOOT.quiz?.slug || "";
@@ -45,7 +45,7 @@
     if (!S) return $("#list").replaceChildren();
     const rows = S.top.slice(0, limit);
     $("#list").replaceChildren(...(rows.length ? rows : []).map((r) => h("div", { class: "r" }, h("span", { class: "rk" }, r.rank), avatarEl(r.avatar, r.name, Math.round(Math.max(36, Math.min(64, innerHeight * 0.06)))), h("span", { class: "nm" }, r.name), scoreEl(r.score))));
-    $("#more").textContent = !rows.length ? "No players yet" : S.players > rows.length ? `+ ${plural(S.players - rows.length, "more player")}` : "";
+    $("#more").textContent = !rows.length ? "Standings will appear here" : "";
   }});
 </script>
 </body>
