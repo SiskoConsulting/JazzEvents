@@ -1,4 +1,4 @@
-import { $, h, applyBrand, brandBar, avatarEl, LETTERS, slugFromPath, connect, countdown, playerUrl } from "/common.js";
+import { $, h, plural, scoreEl, applyBrand, brandBar, avatarEl, LETTERS, slugFromPath, connect, countdown, playerUrl } from "/common.js";
 
 const BOOT = window.BOOT || {};
 const explicitSlug = slugFromPath();
@@ -23,7 +23,7 @@ const shortUrl = () => playerUrl(S.quiz.slug, S.quiz.active).replace(/^https?:\/
 
 function top() {
   const b = S?.brand || BOOT.brand;
-  return h("div", { class: "s-top" }, brandBar(b), S ? h("div", { class: "pills" }, h("span", { class: "pill" }, stageLabel[S.stage] || ""), h("span", { class: "pill" }, `${S.players} player${S.players === 1 ? "" : "s"}`)) : null);
+  return h("div", { class: "s-top" }, brandBar(b), S ? h("div", { class: "pills" }, h("span", { class: "pill" }, stageLabel[S.stage] || ""), h("span", { class: "pill" }, plural(S.players, "player"))) : null);
 }
 
 function qSize(t) {
@@ -126,9 +126,9 @@ function board(body) {
 function drawBoard(lb, final) {
   const rows = S.top;
   if (!rows.length) return lb.replaceChildren(h("div", { class: "lbl" }, "No players yet"));
-  const row = (r, i) => h("div", { class: "lbrow", style: { animationDelay: i * 40 + "ms" } }, h("span", { class: "rk" }, r.rank), avatarEl(r.avatar, r.name, Math.round(innerHeight * 0.055)), h("span", { class: "nm" }, r.name), h("span", { class: "sc" }, r.score));
+  const row = (r, i) => h("div", { class: "lbrow", style: { animationDelay: i * 40 + "ms" } }, h("span", { class: "rk" }, r.rank), avatarEl(r.avatar, r.name, Math.round(innerHeight * 0.055)), h("span", { class: "nm" }, r.name), scoreEl(r.score));
   if (final && rows.length >= 3) {
-    const pod = (r, hgt, d) => h("div", { class: "pod", style: { animationDelay: d + "ms" } }, avatarEl(r.avatar, r.name, Math.round(innerHeight * (hgt > 20 ? 0.11 : 0.085))), h("div", { class: "nm" }, r.name), h("div", { class: "blk", style: { height: hgt + "cqh" } }, r.score));
+    const pod = (r, hgt, d) => h("div", { class: "pod", style: { animationDelay: d + "ms" } }, avatarEl(r.avatar, r.name, Math.round(innerHeight * (hgt > 20 ? 0.11 : 0.085))), h("div", { class: "nm" }, r.name), h("div", { class: "blk", style: { height: hgt + "cqh" } }, scoreEl(r.score, "")));
     const rest = rows.slice(3, 9);
     return lb.replaceChildren(
       h("div", { class: "podium" }, pod(rows[1], 16, 300), pod(rows[0], 22, 600), pod(rows[2], 11, 0)),

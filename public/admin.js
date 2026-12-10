@@ -1,4 +1,4 @@
-import { $, h, api, applyBrand, brandBar, brandCss, LETTERS, toast, confirmBox } from "/common.js";
+import { $, h, api, plural, applyBrand, brandBar, brandCss, LETTERS, toast, confirmBox } from "/common.js";
 import { pinGate, forgetPin } from "/gate.js";
 import { questionEditor, sw } from "/editor.js";
 
@@ -87,7 +87,7 @@ function quizCard(q) {
   const open = (p) => window.open(p + q.slug, "_blank");
   return h("div", { class: "card" + (isActive ? " act" : "") },
     h("div", { class: "row" }, titleEditor(q), isActive ? h("span", { class: "pill on" }, "★ Active quiz") : null),
-    h("div", { class: "meta" }, `${q.questions} questions · ${q.players} players · ${q.stage} · /play/${q.slug}`),
+    h("div", { class: "meta" }, `${plural(q.questions, "question")} · ${plural(q.players, "player")} · ${q.stage} · /play/${q.slug}`),
     h("div", { class: "row wrap" },
       isActive ? null : h("button", { class: "btn sm", onclick: async () => { await A("active", { method: "POST", body: { id: q.id } }); toast("Active quiz set — / and /host now open it"); load(); } }, "☆ Set active"),
       h("button", { class: "btn sm", onclick: () => { selQuiz = q.id; tab = "quiz"; editing = null; load(); } }, "Edit questions"),

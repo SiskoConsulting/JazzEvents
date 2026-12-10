@@ -83,6 +83,9 @@ export function avatarEl(id, name, size = 44) {
 }
 
 export const LETTERS = "ABCDEFGH";
+export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+/** Score with a matching small "POINTS" label, e.g. 12 POINTS */
+export const scoreEl = (n, cls = "sc") => h("span", { class: cls }, String(n), h("span", { class: "unit" }, n === 1 ? "POINT" : "POINTS"));
 export const slugFromPath = () => decodeURIComponent(location.pathname.split("/")[2] || "");
 
 export function toast(msg, ms = 2600) {

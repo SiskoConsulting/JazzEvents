@@ -1,4 +1,4 @@
-import { $, h, api, applyBrand, brandBar, avatarEl, LETTERS, slugFromPath, toast, confirmBox, connect, countdown, playerUrl } from "/common.js";
+import { $, h, api, plural, scoreEl, applyBrand, brandBar, avatarEl, LETTERS, slugFromPath, toast, confirmBox, connect, countdown, playerUrl } from "/common.js";
 import { pinGate, forgetPin } from "/gate.js";
 import { questionEditor } from "/editor.js";
 
@@ -75,7 +75,7 @@ function render() {
   const cur = S.questions[S.idx];
   $("#hd").replaceChildren(
     brandBar(S.brand),
-    h("div", { class: "ti grow" }, h("span", { class: "label" }, "Host console"), h("span", { class: "t" }, S.quiz.title), h("span", { class: "s" }, `${stageText[S.stage]} · ${S.players} joined · ${S.answered} answered`)),
+    h("div", { class: "ti grow" }, h("span", { class: "label" }, "Host console"), h("span", { class: "t" }, S.quiz.title), h("span", { class: "s" }, `${stageText[S.stage]} · ${plural(S.players, "player")} joined · ${S.answered} answered`)),
     h("a", { class: "btn sm", href: "/admin", target: "_blank" }, "Admin"),
     h("button", { class: "btn sm danger", onclick: async () => {
       if (await confirmBox("Reset quiz", "This will reset all scores and players for this quiz - are you sure?")) act("reset");
@@ -183,14 +183,14 @@ function renderPlayers() {
   const box = $("#players");
   const answering = S.stage === "question" || S.stage === "reveal";
   box.replaceChildren(
-    h("div", { class: "spaced" }, h("h2", {}, "Active Players"), h("span", { class: "muted", style: { fontWeight: 800 } }, `${S.players} player${S.players === 1 ? "" : "s"}`)),
+    h("div", { class: "spaced" }, h("h2", {}, "Active Players"), h("span", { class: "muted", style: { fontWeight: 800 } }, plural(S.players, "player"))),
     h("div", { class: "pl" },
       S.roster.length ? S.roster.map((p) =>
         h("div", { class: "p" },
           avatarEl(p.avatar, p.name, 28),
           h("span", { class: "grow", style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, p.name),
           answering ? h("span", { class: "ok", title: p.answered ? "Answered" : "Not answered" }, p.answered ? "✓" : "·") : null,
-          h("span", { class: "sc" }, p.score),
+          scoreEl(p.score),
           h("button", { class: "btn icon x", title: "Remove player", onclick: async () => {
             if (await confirmBox("Remove player", `Remove “${p.name}” and their answers from this quiz?`, "Remove", "Cancel")) act("kick", { key: p.key });
           } }, "✕"))) : h("p", { class: "muted" }, "Nobody has joined yet."))

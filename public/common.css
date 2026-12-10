@@ -68,6 +68,7 @@ button.opt:hover:not(:disabled) { border-color: var(--text); }
 .opt .bar { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--text) 10%, transparent); transition: width .6s ease; z-index: 0; }
 .opt .count { position: relative; z-index: 1; font-variant-numeric: tabular-nums; color: var(--muted); }
 
+.unit { font-size: .42em; letter-spacing: .16em; font-weight: 800; color: var(--muted); margin-left: .45em; vertical-align: .25em; }
 .avatar { border-radius: 50%; object-fit: cover; background: var(--text); flex: none; }
 .avatar.initials { display: grid; place-items: center; font-weight: 800; color: var(--bg); }
 

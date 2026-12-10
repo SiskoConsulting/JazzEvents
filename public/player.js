@@ -1,4 +1,4 @@
-import { $, h, api, applyBrand, brandBar, avatarEl, LETTERS, slugFromPath, toast, connect, countdown } from "/common.js";
+import { $, h, api, plural, scoreEl, applyBrand, brandBar, avatarEl, LETTERS, slugFromPath, toast, connect, countdown } from "/common.js";
 
 const BOOT = window.BOOT || {};
 const explicitSlug = slugFromPath();
@@ -36,7 +36,7 @@ function header() {
   const top = $("#top");
   top.replaceChildren(
     brandBar(b),
-    ME ? h("div", { class: "me" }, h("div", {}, h("div", { class: "nm" }, ME.name), h("div", { class: "pts" }, ME.score + (ME.score === 1 ? " POINT" : " POINTS"))), avatarEl(ME.avatar, ME.name, 48)) : null
+    ME ? h("div", { class: "me" }, h("div", {}, h("div", { class: "nm" }, ME.name), h("div", { class: "pts" }, `${ME.score} ${ME.score === 1 ? "POINT" : "POINTS"}`)), avatarEl(ME.avatar, ME.name, 48)) : null
   );
 }
 
@@ -157,8 +157,8 @@ function standings(final) {
   return h("div", { class: "stack" },
     h("div", { class: "label" }, final ? "Final results" : "Leaderboard"),
     h("h1", { class: "h1 big" }, `You're #${ME.rank}`),
-    h("p", { class: "muted", style: { fontSize: "18px", marginTop: "4px" } }, `${ME.score} point${ME.score === 1 ? "" : "s"} · ${S.players} players`),
-    h("div", { style: { marginTop: "18px" } }, rows.map((r) => h("div", { class: "lb-row" + (r.name === ME.name && r.score === ME.score ? " mine" : "") }, h("span", { class: "rk" }, r.rank), avatarEl(r.avatar, r.name, 36), h("span", {}, r.name), h("span", { class: "sc" }, r.score))))
+    h("p", { class: "muted", style: { fontSize: "18px", marginTop: "4px" } }, `${plural(ME.score, "point")} · ${plural(S.players, "player")}`),
+    h("div", { style: { marginTop: "18px" } }, rows.map((r) => h("div", { class: "lb-row" + (r.name === ME.name && r.score === ME.score ? " mine" : "") }, h("span", { class: "rk" }, r.rank), avatarEl(r.avatar, r.name, 36), h("span", {}, r.name), scoreEl(r.score))))
   );
 }
 
