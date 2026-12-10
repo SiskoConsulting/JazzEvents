@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz</title>
+<link rel="stylesheet" href="/common.css">
+<style>
+  .shell { max-width: 760px; margin: 0 auto; padding: 0 22px 40px; min-height: 100dvh; display: flex; flex-direction: column; }
+  .topbar .brandbar .logo { height: 40px; }
+  .me { display: flex; align-items: center; gap: 12px; text-align: right; }
+  .me .nm { font-weight: 800; }
+  .me .pts { font-size: 12px; letter-spacing: .18em; font-weight: 700; color: var(--muted); }
+  main { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 28px 0; }
+  .qtext { font-size: clamp(24px, 6.2vw, 38px); font-weight: 800; letter-spacing: -.025em; line-height: 1.12; margin: 14px 0 26px; }
+  .opt { font-size: 18px; min-height: 64px; }
+  .center { text-align: center; }
+  .big { font-size: clamp(30px, 8vw, 52px); }
+  .av-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 12px; }
+  .av-pick { border: 2px solid transparent; border-radius: 50%; padding: 3px; background: none; cursor: pointer; aspect-ratio: 1; }
+  .av-pick img, .av-pick .avatar { width: 100% !important; height: 100% !important; }
+  .av-pick.sel { border-color: var(--text); }
+  .timer { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
+  .timer.low { color: #ffcf6e; }
+  .result { font-size: clamp(28px, 7vw, 44px); font-weight: 800; letter-spacing: -.02em; }
+  .lb-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); font-weight: 800; }
+  .lb-row .rk { width: 2ch; color: var(--muted); }
+  .lb-row .sc { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .lb-row.mine { color: var(--correct); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar" id="top"></header>
+  <main id="main"></main>
+</div>
+<script type="module" src="/player.js"></script>
+</body>
+</html>

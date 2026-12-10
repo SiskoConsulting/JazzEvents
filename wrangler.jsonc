@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "live-quiz",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "HUB", "class_name": "QuizHub" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["QuizHub"] }],
+  "observability": { "enabled": true }
+}

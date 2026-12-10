@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leaderboard</title>
+<link rel="stylesheet" href="/common.css">
+<style>
+  .shell { max-width: 1600px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 80px) 40px; }
+  .topbar { padding: clamp(18px, 4vh, 44px) 0 clamp(16px, 3vh, 32px); }
+  .topbar .logo { height: clamp(32px, 4.5vh, 56px); }
+  .titles { display: flex; flex-direction: column; gap: 4px; }
+  .titles .t { font-weight: 800; font-size: clamp(16px, 2.2vh, 24px); }
+  h1 { font-size: clamp(44px, 9vh, 110px); font-weight: 800; letter-spacing: -.035em; margin: clamp(24px, 5vh, 56px) 0 clamp(16px, 3vh, 36px); line-height: 1; }
+  .list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); column-gap: clamp(24px, 4vw, 72px); }
+  .r { display: flex; align-items: center; gap: clamp(12px, 2vw, 28px); padding: clamp(10px, 1.8vh, 22px) clamp(4px, 1vw, 16px); border-bottom: 1px solid var(--line); font-weight: 800; font-size: clamp(20px, 3.4vh, 38px); }
+  .r .rk { width: 2.2ch; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .r .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .r .sc { font-variant-numeric: tabular-nums; }
+  .more { margin-top: 20px; }
+  .live { display: inline-flex; align-items: center; gap: 8px; }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--correct); animation: blink 1.6s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar" id="top"></header>
+  <h1 id="h"></h1>
+  <div class="list" id="list"></div>
+  <div class="label more" id="more"></div>
+</div>
+<script type="module">
+  import { $, h, applyBrand, brandBar, avatarEl, slugFromPath, connect } from "/common.js";
+  const BOOT = window.BOOT || {};
+  const explicitSlug = slugFromPath();
+  const slug = explicitSlug || BOOT.quiz?.slug || "";
+  const limit = Math.min(50, parseInt(new URLSearchParams(location.search).get("n")) || 10);
+  const live = connect({ slug, follow: !explicitSlug, role: "screen", onState(S, _m, brand) {
+    if (S && S.quiz.slug !== slug) return location.reload();
+    applyBrand(S?.brand || brand);
+    const b = S?.brand || BOOT.brand;
+    $("#top").replaceChildren(h("div", { class: "row" }, brandBar(b), S ? h("div", { class: "titles", style: { marginLeft: "12px" } }, h("span", { class: "label" }, "Leaderboard"), h("span", { class: "t" }, S.quiz.title)) : null), h("span", { class: "pill live" }, "Live"));
+    $("#h").textContent = !S ? "Stand by" : S.stage === "ended" ? "Final results" : "Live standings";
+    if (!S) return $("#list").replaceChildren();
+    const rows = S.top.slice(0, limit);
+    $("#list").replaceChildren(...(rows.length ? rows : []).map((r) => h("div", { class: "r" }, h("span", { class: "rk" }, r.rank), avatarEl(r.avatar, r.name, Math.round(Math.max(36, Math.min(64, innerHeight * 0.06)))), h("span", { class: "nm" }, r.name), h("span", { class: "sc" }, r.score))));
+    $("#more").textContent = !rows.length ? "No players yet" : S.players > rows.length ? `+ ${S.players - rows.length} more players` : "";
+  }});
+</script>
+</body>
+</html>
