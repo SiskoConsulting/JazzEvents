@@ -52,7 +52,7 @@ export async function api(path, { method = "GET", body, pin, raw, headers = {} }
 export function brandCss(b) {
   const c = b.colors;
   const face = b.fontId ? `@font-face{font-family:"BrandFont";src:url("/asset/${b.fontId}");font-display:block}` : "";
-  return `${face}:root{--bg:${c.bg};--text:${c.text};--accent:${c.accent};--accent-text:${c.accentText};--correct:${c.correct};--font:${
+  return `${face}:root{--bg:${c.bg};--text:${c.text};--accent:${c.accent};--accent-text:${c.accentText};--correct:${c.correct};--answer:color-mix(in srgb, ${b.answerColor || c.text} ${b.answerAlpha ?? 13}%, transparent);--font:${
     b.fontId ? '"BrandFont",' : ""
   }"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif}`;
 }

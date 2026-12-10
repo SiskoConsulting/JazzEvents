@@ -54,7 +54,7 @@ textarea.input { resize: vertical; min-height: 80px; }
 
 /* answer options */
 .opts { display: grid; gap: 14px; }
-.opt { display: flex; align-items: center; gap: 16px; padding: 18px 22px; border-radius: var(--radius); background: var(--surface2); border: 1px solid var(--line); font-weight: 800; text-align: left; width: 100%; position: relative; overflow: hidden; transition: opacity .25s, background .25s, border-color .25s; }
+.opt { display: flex; align-items: center; gap: 16px; padding: 18px 22px; border-radius: var(--radius); background: var(--answer, var(--surface2)); border: 1px solid var(--line); font-weight: 800; text-align: left; width: 100%; position: relative; overflow: hidden; transition: opacity .25s, background .25s, border-color .25s; }
 button.opt { cursor: pointer; }
 button.opt:hover:not(:disabled) { border-color: var(--text); }
 .opt .letter { flex: none; width: 1.9em; height: 1.9em; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--text) 12%, transparent); font-size: .78em; color: var(--muted); }

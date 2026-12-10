@@ -11,6 +11,8 @@ const DEFAULT_BRAND = {
   logoId: "",
   fontId: "",
   colors: { bg: "#762B69", text: "#F7F1E8", accent: "#0B2B8F", accentText: "#FFFFFF", correct: "#8BC34A" },
+  answerColor: "", // "" = base colour (tint of the text colour)
+  answerAlpha: 13, // 0–100 % strength of the answer box fill
 };
 const COLOR_KEYS = ["bg", "text", "accent", "accentText", "correct"] as const;
 
@@ -48,13 +50,15 @@ function cleanBrand(b: any, base: any = DEFAULT_BRAND) {
     logoId: id(src.logoId, base.logoId),
     fontId: id(src.fontId, base.fontId),
     colors,
+    answerColor: typeof src.answerColor === "string" && (src.answerColor === "" || /^#[0-9a-f]{6}$/i.test(src.answerColor)) ? src.answerColor : base.answerColor ?? "",
+    answerAlpha: Number.isFinite(+src.answerAlpha) && src.answerAlpha !== "" && src.answerAlpha != null ? Math.max(0, Math.min(100, Math.round(+src.answerAlpha))) : base.answerAlpha ?? 13,
   };
 }
 
 export function brandCss(b: any) {
   const c = b.colors;
   const face = b.fontId ? `@font-face{font-family:"BrandFont";src:url("/asset/${b.fontId}");font-display:block}` : "";
-  return `${face}:root{--bg:${c.bg};--text:${c.text};--accent:${c.accent};--accent-text:${c.accentText};--correct:${c.correct};--font:${
+  return `${face}:root{--bg:${c.bg};--text:${c.text};--accent:${c.accent};--accent-text:${c.accentText};--correct:${c.correct};--answer:color-mix(in srgb, ${b.answerColor || c.text} ${b.answerAlpha ?? 13}%, transparent);--font:${
     b.fontId ? '"BrandFont",' : ""
   }"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif}`;
 }

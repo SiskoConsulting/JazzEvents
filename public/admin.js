@@ -261,6 +261,8 @@ function brandEditor(b, onChange) {
             h("label", { class: "field grow" }, h("span", { class: "label" }, "Tagline (beside logo)"), h("input", { class: "input", value: b.tagline, oninput: (e) => { b.tagline = e.target.value; preview(); } }))),
           h("div", { class: "label", style: { marginTop: "18px" } }, "Colours"),
           COLORS.map(([k, l]) => colorRow(k, l)),
+          h("div", { class: "label", style: { marginTop: "18px" } }, "Answer boxes"),
+          answerControls(),
           h("div", { class: "label", style: { marginTop: "18px" } }, "Logo"),
           h("div", { class: "tiles" },
             h("div", { class: "tile" + (!b.logoId ? " sel" : ""), onclick: () => { b.logoId = ""; preview(); draw(); } }, h("strong", {}, b.name || "Text"), h("span", { class: "fn" }, "No logo — show name")),
@@ -279,6 +281,29 @@ function brandEditor(b, onChange) {
             h("div", { class: "row", style: { marginTop: "16px" } }, h("button", { class: "btn primary" }, "Show question to audience"), h("button", { class: "btn" }, "Reveal answer")))))
     );
   };
+  function answerControls() {
+    const box = h("div", { class: "stack" });
+    const drawA = () => {
+      const base = !b.answerColor;
+      const pct = h("span", { class: "hex", style: { width: "56px", fontWeight: 800 } }, (b.answerAlpha ?? 13) + "%");
+      const slider = h("input", { type: "range", min: 0, max: 100, step: 1, value: b.answerAlpha ?? 13, class: "grow",
+        oninput: (e) => { b.answerAlpha = +e.target.value; pct.textContent = b.answerAlpha + "%"; preview(); } });
+      const pick = h("input", { type: "color", value: (b.answerColor || b.colors.text).toLowerCase() });
+      const hex = h("input", { class: "input hex", value: (b.answerColor || b.colors.text).toUpperCase(), maxlength: 7 });
+      const setC = (v) => { if (!/^#[0-9a-f]{6}$/i.test(v)) return; b.answerColor = v.toUpperCase(); hex.value = b.answerColor; pick.value = v.toLowerCase(); preview(); };
+      pick.oninput = () => setC(pick.value);
+      hex.oninput = () => setC(hex.value.startsWith("#") ? hex.value : "#" + hex.value);
+      box.replaceChildren(
+        sw("Use base colour (a tint of the text colour)", base, (v) => { b.answerColor = v ? "" : b.colors.text; preview(); drawA(); }),
+        base ? null : h("div", { class: "crow" }, h("span", { class: "nm" }, "Answer colour"), pick, hex,
+          "EyeDropper" in window ? h("button", { class: "btn icon", onclick: async () => { try { setC((await new window.EyeDropper().open()).sRGBHex); } catch {} } }, "🎯 Eyedropper") : null),
+        h("div", { class: "crow" }, h("span", { class: "nm" }, "Strength"), h("span", { class: "muted", style: { fontSize: "13px" } }, "Subtle"), slider, h("span", { class: "muted", style: { fontSize: "13px" } }, "Solid"), pct),
+        h("p", { class: "muted", style: { margin: 0, fontSize: "13px" } }, "Lower = more see-through and softer; higher = more solid. Applies to answer boxes on the player, host, projector and admin preview.")
+      );
+    };
+    drawA();
+    return box;
+  }
   function colorRow(k, label) {
     const hex = h("input", { class: "input hex", value: b.colors[k], maxlength: 7 });
     const pick = h("input", { type: "color", value: b.colors[k] });
