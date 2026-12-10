@@ -1,5 +1,15 @@
 export const $ = (s, r = document) => r.querySelector(s);
 
+// Never render empty slots (null/undefined/false) as text like "null"
+for (const proto of [Element.prototype, DocumentFragment.prototype]) {
+  for (const m of ["append", "prepend", "replaceChildren"]) {
+    const orig = proto[m];
+    proto[m] = function (...nodes) {
+      return orig.apply(this, nodes.flat(Infinity).filter((n) => n != null && n !== false));
+    };
+  }
+}
+
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
