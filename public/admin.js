@@ -86,10 +86,10 @@ function quizCard(q) {
   const isActive = D.active === q.id;
   const open = (p) => window.open(p + q.slug, "_blank");
   return h("div", { class: "card" + (isActive ? " act" : "") },
-    h("div", { class: "row" }, titleEditor(q), isActive ? h("span", { class: "pill", style: { color: "var(--correct)" } }, "★ Active quiz") : null),
+    h("div", { class: "row" }, titleEditor(q), isActive ? h("span", { class: "pill on" }, "★ Active quiz") : null),
     h("div", { class: "meta" }, `${q.questions} questions · ${q.players} players · ${q.stage} · /play/${q.slug}`),
     h("div", { class: "row wrap" },
-      isActive ? null : h("button", { class: "btn sm primary", onclick: async () => { await A("active", { method: "POST", body: { id: q.id } }); toast("Active quiz set — / and /host now open it"); load(); } }, "☆ Set active"),
+      isActive ? null : h("button", { class: "btn sm", onclick: async () => { await A("active", { method: "POST", body: { id: q.id } }); toast("Active quiz set — / and /host now open it"); load(); } }, "☆ Set active"),
       h("button", { class: "btn sm", onclick: () => { selQuiz = q.id; tab = "questions"; load(); } }, "Edit questions"),
       h("button", { class: "btn sm", onclick: () => open("/host/") }, "Host"),
       h("button", { class: "btn sm", onclick: () => open("/projector/") }, "Projector"),

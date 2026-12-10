@@ -59,8 +59,9 @@ button.opt { cursor: pointer; }
 button.opt:hover:not(:disabled) { border-color: var(--text); }
 .opt .letter { flex: none; width: 1.9em; height: 1.9em; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--text) 12%, transparent); font-size: .78em; color: var(--muted); }
 .opt .txt { flex: 1; min-width: 0; position: relative; z-index: 1; }
-.opt.picked { border-color: var(--text); background: color-mix(in srgb, var(--text) 22%, var(--bg)); }
-.opt.picked .letter { background: var(--text); color: var(--bg); }
+.opt.picked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 55%, var(--bg)); box-shadow: 0 0 0 2px var(--accent) inset; }
+.opt.picked .letter { background: var(--accent); color: var(--accent-text); }
+.pill.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .opt.correct { border-color: var(--correct); background: var(--correct-bg); box-shadow: 0 0 0 2px var(--correct) inset; }
 .opt.correct .letter { background: var(--correct); color: #fff; }
 .opt.dim { opacity: .42; }

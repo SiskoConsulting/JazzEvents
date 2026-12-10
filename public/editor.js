@@ -4,7 +4,7 @@ const css = `
 .qed { display: flex; flex-direction: column; gap: 14px; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 3px; }
 .seg button { border: 0; background: none; padding: 8px 16px; border-radius: 999px; font-weight: 800; cursor: pointer; font-size: 14px; color: var(--muted); }
-.seg button.on { background: var(--text); color: var(--bg); }
+.seg button.on { background: var(--accent); color: var(--accent-text); }
 .qed .orow { display: flex; gap: 10px; align-items: center; }
 .qed .mark { flex: none; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: none; cursor: pointer; font-weight: 800; color: var(--muted); }
 .qed .mark.on { background: var(--correct); border-color: var(--correct); color: #fff; }
@@ -15,7 +15,7 @@ const css = `
 .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 700; user-select: none; }
 .switch input { appearance: none; width: 42px; height: 24px; border-radius: 99px; background: var(--line); position: relative; cursor: pointer; margin: 0; transition: background .15s; }
 .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--text); transition: left .15s; }
-.switch input:checked { background: var(--correct); }
+.switch input:checked { background: var(--accent); }
 .switch input:checked::after { left: 21px; }
 `;
 document.head.append(h("style", {}, css));
