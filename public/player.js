@@ -36,7 +36,7 @@ function header() {
   const top = $("#top");
   top.replaceChildren(
     brandBar(b),
-    ME ? h("div", { class: "me" }, h("div", {}, h("div", { class: "nm" }, ME.name), h("div", { class: "pts" }, ME.score + " PTS")), avatarEl(ME.avatar, ME.name, 48)) : null
+    ME ? h("div", { class: "me" }, h("div", {}, h("div", { class: "nm" }, ME.name), h("div", { class: "pts" }, ME.score + (ME.score === 1 ? " POINT" : " POINTS"))), avatarEl(ME.avatar, ME.name, 48)) : null
   );
 }
 
