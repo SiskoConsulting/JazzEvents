@@ -84,7 +84,6 @@ function joinForm() {
         }
       },
     },
-    h("div", { class: "label" }, S.quiz.title),
     h("h1", { class: "h1 big" }, "Join the quiz"),
     name,
     avatars.length ? h("div", { class: "stack" }, h("div", { class: "label" }, "Pick your avatar"), grid) : null,
