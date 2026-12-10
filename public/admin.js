@@ -3,7 +3,7 @@ import { pinGate, forgetPin } from "/gate.js";
 import { questionEditor, sw } from "/editor.js";
 
 const app = $("#app");
-let PIN, D = null, tab = localStorage.getItem("admintab") || "quizzes", selQuiz = null, QS = [], editing = null;
+let PIN, D = null, tab = ["quizzes", "branding", "access"].includes(localStorage.getItem("admintab")) ? localStorage.getItem("admintab") : "quizzes", selQuiz = null, QS = [], editing = null;
 const A = (path, o = {}) => api("/api/admin/" + path, { pin: PIN, ...o }).catch((e) => {
   if (e.status === 403) forgetPin("admin"), location.reload();
   throw e;
@@ -22,7 +22,7 @@ async function load() {
   render();
 }
 
-const TABS = [["quizzes", "Quizzes"], ["questions", "Questions"], ["bank", "Question bank"], ["branding", "Branding"], ["avatars", "Avatars"], ["access", "Access"]];
+const TABS = [["quizzes", "Quizzes"], ["branding", "Branding"], ["access", "Access"]];
 
 function render() {
   const body = h("div");
@@ -31,10 +31,10 @@ function render() {
       h("header", { class: "hd" }, brandBar(D.brand), h("span", { class: "label grow" }, "Admin"),
         D.active ? h("a", { class: "btn sm", href: "/host", target: "_blank" }, "Host console ↗") : null,
         h("button", { class: "btn sm", onclick: () => { forgetPin("admin"); location.reload(); } }, "Lock")),
-      h("nav", { class: "tabs" }, TABS.map(([id, l]) => h("button", { class: tab === id ? "on" : "", onclick: () => { tab = id; localStorage.setItem("admintab", id); editing = null; render(); } }, l))),
+      h("nav", { class: "tabs" }, TABS.map(([id, l]) => h("button", { class: tab === id || (tab === "quiz" && id === "quizzes") ? "on" : "", onclick: () => { tab = id; localStorage.setItem("admintab", id); editing = null; render(); } }, l))),
       body)
   );
-  ({ quizzes, questions, bank, branding, avatars, access })[tab](body);
+  ({ quizzes, quiz: questions, branding, access })[tab](body);
 }
 
 /* ---------------- Quizzes ---------------- */
@@ -45,7 +45,7 @@ function quizzes(body) {
       e.preventDefault();
       const r = await A("quiz", { method: "POST", body: { title: title.value } });
       selQuiz = r.id;
-      tab = "questions";
+      tab = "quiz";
       await load();
     } }, title, h("button", { class: "btn primary" }, "+ Create quiz")),
     D.quizzes.length ? h("div", { class: "qz" }, D.quizzes.map(quizCard)) : h("p", { class: "muted" }, "No quizzes yet — create one above.")
@@ -90,7 +90,7 @@ function quizCard(q) {
     h("div", { class: "meta" }, `${q.questions} questions · ${q.players} players · ${q.stage} · /play/${q.slug}`),
     h("div", { class: "row wrap" },
       isActive ? null : h("button", { class: "btn sm", onclick: async () => { await A("active", { method: "POST", body: { id: q.id } }); toast("Active quiz set — / and /host now open it"); load(); } }, "☆ Set active"),
-      h("button", { class: "btn sm", onclick: () => { selQuiz = q.id; tab = "questions"; load(); } }, "Edit questions"),
+      h("button", { class: "btn sm", onclick: () => { selQuiz = q.id; tab = "quiz"; editing = null; load(); } }, "Edit questions"),
       h("button", { class: "btn sm", onclick: () => open("/host/") }, "Host"),
       h("button", { class: "btn sm", onclick: () => open("/projector/") }, "Projector"),
       h("button", { class: "btn sm", onclick: () => open("/leaderboard/") }, "Leaderboard"),
@@ -104,20 +104,22 @@ function quizCard(q) {
 
 /* ---------------- Questions ---------------- */
 function questions(body) {
-  if (!D.quizzes.length) return body.append(h("p", { class: "muted" }, "Create a quiz first."));
   const q = D.quizzes.find((x) => x.id === selQuiz);
-  const sel = h("select", { class: "input", style: { maxWidth: "420px" }, onchange: async (e) => { selQuiz = e.target.value; editing = null; await load(); } },
-    D.quizzes.map((x) => h("option", { value: x.id, selected: x.id === selQuiz }, x.title + (x.id === D.active ? "  ★" : ""))));
+  if (!q) { tab = "quizzes"; return render(); }
+  const back = () => { tab = "quizzes"; editing = null; render(); };
   const title = h("input", { class: "input", value: q.title });
   const points = h("input", { class: "input", type: "number", min: 1, max: 1000, value: q.points, style: { width: "110px" } });
   let custom = !!q.brand, qbrand = q.brand ? structuredClone(q.brand) : structuredClone(D.brand);
   const brandBox = h("div");
   const drawBrand = () => brandBox.replaceChildren(custom ? brandEditor(qbrand, () => {}) : h("p", { class: "muted" }, "Uses the global branding."));
   drawBrand();
-  const importInput = h("input", { type: "file", accept: ".csv,text/csv", class: "hidden", onchange: (e) => importCsv(e.target.files[0], "quiz") });
+  const importInput = h("input", { type: "file", accept: ".csv,text/csv", class: "hidden", onchange: (e) => importCsv(e.target.files[0]) });
 
   body.append(
-    h("div", { class: "row wrap", style: { marginBottom: "18px" } }, sel),
+    h("div", { class: "row wrap", style: { marginBottom: "18px" } },
+      h("button", { class: "btn sm", onclick: back }, "← All quizzes"),
+      h("h2", { style: { margin: 0, fontSize: "26px", fontWeight: 800 } }, q.title),
+      q.id === D.active ? h("span", { class: "pill on" }, "★ Active quiz") : null),
     h("details", { class: "card", style: { marginBottom: "20px" } },
       h("summary", { style: { cursor: "pointer", fontWeight: 800 } }, "Quiz settings & branding"),
       h("div", { class: "stack", style: { marginTop: "16px" } },
@@ -132,7 +134,6 @@ function questions(body) {
     h("div", { class: "spaced row wrap", style: { justifyContent: "space-between", marginBottom: "6px" } },
       h("h2", { style: { margin: 0 } }, `Questions (${QS.length})`),
       h("div", { class: "row wrap" },
-        h("button", { class: "btn sm", onclick: () => bankPicker(q) }, "+ From question bank"),
         h("button", { class: "btn sm", onclick: () => importInput.click() }, "Import CSV"),
         h("a", { class: "btn sm", href: "data:text/csv;charset=utf-8," + encodeURIComponent('Question,Correct,Timer,A,B,C,D\n"Which planet is largest?",C,20,Mars,Venus,Jupiter,Earth\n"Pick the primary colours",A;C,,Red,Green,Blue,Purple\n'), download: "questions-template.csv" }, "CSV template"),
         h("button", { class: "btn sm primary", onclick: () => { editing = "new"; render(); } }, "+ Add question"),
@@ -178,29 +179,7 @@ function editorFor(x, quiz) {
       editing = null;
       load();
     } : null,
-    extra: [{ label: "Save to bank", onclick: async (c) => {
-      try { await A("bank", { method: "POST", body: { ...c, id: undefined } }); toast("Added to question bank"); D = await A("data"); } catch (e) { toast(e.message); }
-    } }],
   });
-}
-
-function bankPicker(quiz) {
-  if (!D.bank.length) return toast("The question bank is empty");
-  const have = new Set(QS.map((x) => x.text.toLowerCase()));
-  const chosen = new Set();
-  const back = h("div", { class: "modal-back", onclick: (e) => e.target === back && back.remove() },
-    h("div", { class: "modal wide" }, h("h3", {}, "Add from question bank"),
-      h("div", { class: "pick" }, D.bank.map((b) => h("label", {}, h("input", { type: "checkbox", onchange: (e) => (e.target.checked ? chosen.add(b.id) : chosen.delete(b.id)) }),
-        h("span", { class: "grow" }, b.text), have.has(b.text.toLowerCase()) ? h("span", { class: "muted" }, "already in quiz") : null))),
-      h("div", { class: "row", style: { justifyContent: "flex-end", marginTop: "16px" } },
-        h("button", { class: "btn", onclick: () => back.remove() }, "Cancel"),
-        h("button", { class: "btn primary", onclick: async () => {
-          await A(`quiz/${quiz.id}/from-bank`, { method: "POST", body: { ids: [...chosen] } });
-          back.remove();
-          toast(`Added ${chosen.size} question(s)`);
-          load();
-        } }, "Add selected"))));
-  document.body.append(back);
 }
 
 function parseCSV(t) {
@@ -222,11 +201,11 @@ function parseCSV(t) {
   return rows.filter((r) => r.some((x) => x.trim()));
 }
 
-async function importCsv(file, target) {
+async function importCsv(file) {
   if (!file) return;
   const rows = parseCSV(await file.text());
   if (rows[0]?.[0]?.trim().toLowerCase() === "question") rows.shift();
-  const have = new Set((target === "bank" ? D.bank : QS).map((x) => x.text.trim().toLowerCase()));
+  const have = new Set(QS.map((x) => x.text.trim().toLowerCase()));
   const out = [], bad = [];
   rows.forEach((r, n) => {
     const [text, corr = "", timer = "", ...opts] = r.map((x) => x.trim());
@@ -237,36 +216,9 @@ async function importCsv(file, target) {
     have.add(text.toLowerCase());
     out.push({ text, options, correct, multi: correct.length > 1, timer: parseInt(timer) || 0 });
   });
-  if (out.length) await A(target === "bank" ? "bank" : `quiz/${selQuiz}/questions`, { method: "POST", body: { questions: out } });
+  if (out.length) await A(`quiz/${selQuiz}/questions`, { method: "POST", body: { questions: out } });
   toast(`Imported ${out.length} question(s)` + (bad.length ? ` · skipped rows ${bad.join(", ")}` : ""), 5000);
   load();
-}
-
-/* ---------------- Bank ---------------- */
-function bank(body) {
-  const imp = h("input", { type: "file", accept: ".csv,text/csv", class: "hidden", onchange: (e) => importCsv(e.target.files[0], "bank") });
-  body.append(
-    h("div", { class: "row", style: { justifyContent: "space-between", marginBottom: "6px" } },
-      h("h2", { style: { margin: 0 } }, `Question bank (${D.bank.length})`),
-      h("div", { class: "row" }, imp, h("button", { class: "btn sm", onclick: () => imp.click() }, "Import CSV"),
-        h("button", { class: "btn sm primary", onclick: () => { editing = "new"; render(); } }, "+ New bank question"))),
-    h("p", { class: "muted" }, "Reusable questions. Add them to any quiz from the Questions tab."),
-    editing === "new" ? h("div", { class: "edbox" }, bankEditor(null)) : null,
-    D.bank.map((b, i) => editing === b.id ? h("div", { class: "edbox" }, bankEditor(b)) :
-      h("div", { class: "qrow" }, h("span", { class: "num" }, i + 1),
-        h("div", { class: "grow" }, h("div", { class: "tx" }, b.text), h("div", { class: "an" }, b.options.map((o, k) => [b.correct.includes(k) ? h("b", {}, `${LETTERS[k]}. ${o}`) : `${LETTERS[k]}. ${o}`, k < b.options.length - 1 ? "   ·   " : ""]))),
-        h("div", { class: "tools" },
-          selQuiz ? h("button", { class: "btn sm", title: "Add to the selected quiz", onclick: async () => { await A(`quiz/${selQuiz}/from-bank`, { method: "POST", body: { ids: [b.id] } }); toast("Added to " + D.quizzes.find((q) => q.id === selQuiz).title); load(); } }, "+ Quiz") : null,
-          h("button", { class: "btn sm", onclick: () => { editing = b.id; render(); } }, "Edit"))))
-  );
-}
-
-function bankEditor(b) {
-  return questionEditor(b, {
-    onSave: async (c) => { await A("bank", { method: "POST", body: c }); editing = null; toast("Saved"); load(); },
-    onCancel: () => { editing = null; render(); },
-    onDelete: b ? async () => { if (await confirmBox("Delete from bank", "Delete this bank question? Quizzes keep their own copies.", "Delete", "Cancel")) { await A("bank/" + b.id, { method: "DELETE" }); editing = null; load(); } } : null,
-  });
 }
 
 /* ---------------- Branding ---------------- */
@@ -365,19 +317,26 @@ function branding(body) {
     brandEditor(b, () => {}),
     h("div", { class: "row", style: { marginTop: "24px" } },
       h("button", { class: "btn primary", onclick: async () => { await A("brand", { method: "POST", body: { brand: b } }); toast("Branding saved and pushed live"); load(); } }, "Save branding"),
-      h("button", { class: "btn", onclick: () => load() }, "Discard changes"))
+      h("button", { class: "btn", onclick: () => load() }, "Discard changes")),
+    avatarSection()
   );
 }
 
 /* ---------------- Avatars ---------------- */
-function avatars(body) {
-  const list = D.assets.filter((a) => a.kind === "avatar");
-  body.append(
-    h("p", { class: "muted", style: { marginTop: 0 } }, "Players choose one of these when they join. Square images work best (shown as circles). If none are uploaded, players get initials."),
-    dropZone("Drop avatar images here or click to upload — select as many as you like", "image/*", "avatar", () => render()),
-    h("div", { class: "avs", style: { marginTop: "18px" } }, list.map((a) => h("div", { class: "tile", title: a.name }, h("img", { src: "/asset/" + a.id, alt: "" }),
-      h("button", { class: "btn icon del", onclick: async () => { await A("asset/" + a.id, { method: "DELETE" }); D = await A("data"); render(); } }, "✕"))))
-  );
+function avatarSection() {
+  const box = h("section", { class: "card stack", style: { marginTop: "28px" } });
+  const draw = () => {
+    const list = D.assets.filter((a) => a.kind === "avatar");
+    box.replaceChildren(
+      h("h2", {}, `Player avatars (${list.length})`),
+      h("p", { class: "muted", style: { margin: 0 } }, "Players pick one of these when they join. Square images work best (shown as circles); with none uploaded, players get initials. Uploads and deletions apply immediately."),
+      dropZone("Drop avatar images here or click to upload — select as many as you like", "image/*", "avatar", () => draw()),
+      list.length ? h("div", { class: "avs" }, list.map((a) => h("div", { class: "tile", title: a.name }, h("img", { src: "/asset/" + a.id, alt: "" }),
+        h("button", { class: "btn icon del", title: "Delete avatar", onclick: async () => { await A("asset/" + a.id, { method: "DELETE" }); D = await A("data"); draw(); } }, "✕")))) : null
+    );
+  };
+  draw();
+  return box;
 }
 
 /* ---------------- Access ---------------- */

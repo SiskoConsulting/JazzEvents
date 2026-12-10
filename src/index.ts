@@ -495,7 +495,6 @@ export class QuizHub extends DurableObject<Env> {
           players: this.get("SELECT COUNT(*) n FROM players WHERE quiz_id=?", q.id).n,
         };
       }),
-      bank: this.all("SELECT * FROM bank ORDER BY created DESC").map(qrow),
       assets: this.all("SELECT id, kind, name, mime, size FROM assets ORDER BY created"),
     };
   }
@@ -604,17 +603,6 @@ export class QuizHub extends DurableObject<Env> {
       if (q) this.broadcast(q, true);
       return json({ ok: true });
     }
-    if ((r = path.match(/^quiz\/([\w-]+)\/from-bank$/)) && m === "POST") {
-      const q = this.quizById(r[1]);
-      if (!q) return err("Quiz not found", 404);
-      let pos = (this.get("SELECT MAX(pos) p FROM questions WHERE quiz_id=?", q.id).p ?? -1) + 1;
-      for (const bid of body.ids || []) {
-        const b = qrow(this.get("SELECT * FROM bank WHERE id=?", String(bid)));
-        if (b) this.run("INSERT INTO questions(id,quiz_id,pos,text,options,correct,multi,timer) VALUES(?,?,?,?,?,?,?,?)", uid(), q.id, pos++, b.text, JSON.stringify(b.options), JSON.stringify(b.correct), b.multi ? 1 : 0, b.timer);
-      }
-      this.broadcast(q, true);
-      return json({ ok: true });
-    }
     if ((r = path.match(/^question\/([\w-]+)$/)) && m === "DELETE") {
       const row = this.get("SELECT quiz_id FROM questions WHERE id=?", r[1]);
       this.run("DELETE FROM questions WHERE id=?", r[1]);
@@ -628,21 +616,6 @@ export class QuizHub extends DurableObject<Env> {
         }
         this.broadcast(q, true);
       }
-      return json({ ok: true });
-    }
-    if (path === "bank" && m === "POST") {
-      const list = Array.isArray(body.questions) ? body.questions : [body];
-      for (const item of list) {
-        const c = cleanQ(item);
-        if (item.id && this.get("SELECT 1 FROM bank WHERE id=?", item.id))
-          this.run("UPDATE bank SET text=?, options=?, correct=?, multi=?, timer=? WHERE id=?", c.text, JSON.stringify(c.options), JSON.stringify(c.correct), c.multi ? 1 : 0, c.timer, item.id);
-        else if (!this.get("SELECT 1 FROM bank WHERE lower(text)=lower(?)", c.text))
-          this.run("INSERT INTO bank(id,text,options,correct,multi,timer,created) VALUES(?,?,?,?,?,?,?)", uid(), c.text, JSON.stringify(c.options), JSON.stringify(c.correct), c.multi ? 1 : 0, c.timer, Date.now());
-      }
-      return json({ ok: true });
-    }
-    if ((r = path.match(/^bank\/([\w-]+)$/)) && m === "DELETE") {
-      this.run("DELETE FROM bank WHERE id=?", r[1]);
       return json({ ok: true });
     }
     return err("Not found", 404);

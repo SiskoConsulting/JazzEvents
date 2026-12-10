@@ -52,9 +52,9 @@ Optional: turn off the `*.workers.dev` URL in the same place so only your own do
 1. Open `/admin` and enter PIN 691510.
 2. **Access** tab: change both PINs.
 3. **Branding**: upload the logo, fonts and colours (hex code, picker or eyedropper), then **Save**.
-4. **Avatars**: upload the images players can choose from.
-5. **Quizzes**: create a quiz, then use **Questions → Import CSV** with `seed/techops-xmas-quiz.csv`.
-6. **Question bank → Import CSV** with `seed/techops-xmas-backup.csv` (the two backup questions).
+4. **Branding → Player avatars**: upload the images players can choose from.
+5. **Quizzes**: create a quiz, then use **Edit questions → Import CSV** with `seed/techops-xmas-quiz.csv`.
+6. (Optional) the two backup questions are in `seed/techops-xmas-backup.csv` — import them into the quiz with **Import CSV** if needed.
 7. **Quizzes**: click **Set active**. `/`, `/host`, `/projector` and `/leaderboard` now follow that quiz.
 
 CSV format: `Question,Correct,Timer,A,B,C,D…`. Correct is a letter (`B`), or several letters for multiple-answer questions (`A;C`). Timer is in seconds, or blank for no timer.
@@ -84,5 +84,5 @@ npx wrangler dev        # http://localhost:8787
 ## How it fits together
 
 - `src/index.ts`: the Worker routes pages, injects the branding server-side (so there is no flash of the old colours), generates QR codes, and forwards all API and WebSocket traffic to a single Durable Object `QuizHub`.
-- `QuizHub` holds everything in its built-in SQLite: branding, PINs, quizzes, questions, the bank, players, answers and uploaded files (each up to 1.9 MB).
+- `QuizHub` holds everything in its built-in SQLite: branding, PINs, quizzes, questions, players, answers and uploaded files (each up to 1.9 MB).
 - `public/` holds plain HTML and JS with no build step: `player`, `host`, `projector`, `leaderboard`, `admin`.
