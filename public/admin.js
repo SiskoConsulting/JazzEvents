@@ -87,7 +87,7 @@ function questions(body) {
   const importInput = h("input", { type: "file", accept: ".csv,text/csv", class: "hidden", onchange: (e) => importCsv(e.target.files[0], "quiz") });
 
   body.append(
-    h("div", { class: "row wrap", style: { marginBottom: "18px" } }, sel, h("span", { class: "muted" }, `/play/${q.slug}`)),
+    h("div", { class: "row wrap", style: { marginBottom: "18px" } }, sel),
     h("details", { class: "card", style: { marginBottom: "20px" } },
       h("summary", { style: { cursor: "pointer", fontWeight: 800 } }, "Quiz settings & branding"),
       h("div", { class: "stack", style: { marginTop: "16px" } },
