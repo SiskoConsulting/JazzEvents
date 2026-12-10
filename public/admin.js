@@ -52,11 +52,41 @@ function quizzes(body) {
   );
 }
 
+function titleEditor(q) {
+  const show = () => h("div", { class: "t grow title-edit", title: "Click to rename", tabindex: 0,
+    onclick: edit, onkeydown: (e) => e.key === "Enter" && edit() }, q.title, h("span", { class: "pen" }, "✎"));
+  const wrap = h("div", { class: "grow" }, show());
+  function edit() {
+    const input = h("input", { class: "input t", value: q.title, maxlength: 80 });
+    let done = false;
+    const finish = async (save) => {
+      if (done) return;
+      done = true;
+      const v = input.value.trim();
+      if (save && v && v !== q.title) {
+        try {
+          await A("quiz/" + q.id, { method: "PATCH", body: { title: v } });
+          q.title = v;
+          toast("Quiz renamed");
+          load();
+        } catch (e) { toast(e.message); }
+      }
+      wrap.replaceChildren(show());
+    };
+    input.onkeydown = (e) => { if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); };
+    input.onblur = () => finish(true);
+    wrap.replaceChildren(input);
+    input.focus();
+    input.select();
+  }
+  return wrap;
+}
+
 function quizCard(q) {
   const isActive = D.active === q.id;
   const open = (p) => window.open(p + q.slug, "_blank");
   return h("div", { class: "card" + (isActive ? " act" : "") },
-    h("div", { class: "row" }, h("div", { class: "t grow" }, q.title), isActive ? h("span", { class: "pill", style: { color: "var(--correct)" } }, "★ Active quiz") : null),
+    h("div", { class: "row" }, titleEditor(q), isActive ? h("span", { class: "pill", style: { color: "var(--correct)" } }, "★ Active quiz") : null),
     h("div", { class: "meta" }, `${q.questions} questions · ${q.players} players · ${q.stage} · /play/${q.slug}`),
     h("div", { class: "row wrap" },
       isActive ? null : h("button", { class: "btn sm primary", onclick: async () => { await A("active", { method: "POST", body: { id: q.id } }); toast("Active quiz set — / and /host now open it"); load(); } }, "☆ Set active"),

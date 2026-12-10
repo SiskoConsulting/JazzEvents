@@ -14,6 +14,11 @@
   .tabs button.on { background: var(--surface2); border-color: var(--line); color: var(--text); }
   .qz { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
   .qz .card .t { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+  .qz .title-edit { cursor: text; border-radius: 10px; padding: 4px 8px; margin: -4px -8px; display: inline-flex; align-items: center; gap: 10px; }
+  .qz .title-edit:hover { background: var(--surface2); }
+  .qz .title-edit .pen { font-size: 16px; color: var(--muted); opacity: 0; transition: opacity .15s; }
+  .qz .title-edit:hover .pen, .qz .title-edit:focus .pen { opacity: 1; }
+  .qz input.t { font-size: 22px; font-weight: 800; padding: 6px 10px; }
   .qz .card.act { box-shadow: 0 0 0 2px var(--correct) inset; }
   .meta { color: var(--muted); font-weight: 700; font-size: 14px; margin: 4px 0 16px; }
   .qrow { display: flex; gap: 14px; align-items: flex-start; padding: 14px 4px; border-bottom: 1px solid var(--line); }
