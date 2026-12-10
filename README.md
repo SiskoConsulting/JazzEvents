@@ -33,7 +33,7 @@ gh repo create live-quiz --private --source . --push     # or create the repo on
 1. Cloudflare dashboard → **Workers & Pages → Create → Import a repository**.
 2. Authorise GitHub and pick the `live-quiz` repo.
 3. Settings:
-   - Project name: `live-quiz` (it must match `name` in `wrangler.jsonc`)
+   - Project name: `jazzevents` (it must match `name` in `wrangler.jsonc`)
    - Build command: *(leave empty)*
    - Deploy command: `npx wrangler deploy`
    - Root directory: `/`
