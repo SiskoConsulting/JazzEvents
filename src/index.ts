@@ -402,9 +402,8 @@ export class QuizHub extends DurableObject<Env> {
     const L = q.live;
     const qs = this.questions(q.id);
     const cur = qs[L.idx];
-    const leaveQuestion = () => {
-      if (L.stage === "question" && cur) this.score(q, cur);
-    };
+    // Points are only ever awarded by "reveal" — moving on without revealing awards nothing.
+    const leaveQuestion = () => {};
     switch (action) {
       case "lobby":
         L.stage = "lobby";
