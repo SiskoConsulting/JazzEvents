@@ -113,7 +113,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS q_quiz ON questions(quiz_id, pos)`,
 ];
 
-const FRESH_LIVE = () => ({ stage: "lobby", idx: 0, deadline: null as number | null, prev: null as string | null });
+const FRESH_LIVE = () => ({ stage: "lobby", idx: 0, deadline: null as number | null, prev: null as string | null, shown: [] as string[], revealed: [] as string[] });
 
 function cleanQ(b: any) {
   const text = String(b?.text ?? "").trim().slice(0, 600);
@@ -165,7 +165,10 @@ export class QuizHub extends DurableObject<Env> {
   // ---------- quizzes ----------
   quizRow(r: any) {
     if (!r) return null;
-    return { ...r, brand: r.brand ? JSON.parse(r.brand) : null, live: r.live ? JSON.parse(r.live) : FRESH_LIVE() };
+    const live = r.live ? JSON.parse(r.live) : FRESH_LIVE();
+    if (live.stage === "ready") live.stage = "question"; // legacy "Get ready" holding screen no longer exists
+    if (live.prev === "ready") live.prev = "question";
+    return { ...r, brand: r.brand ? JSON.parse(r.brand) : null, live };
   }
   quizBySlug(s: string) {
     return this.quizRow(this.get("SELECT * FROM quizzes WHERE slug=?", s));
@@ -223,7 +226,10 @@ export class QuizHub extends DurableObject<Env> {
     const L = q.live;
     const cur = qs[L.idx] || null;
     const players = this.get("SELECT COUNT(*) n FROM players WHERE quiz_id=?", q.id).n;
-    const answered = cur ? this.get("SELECT COUNT(*) n FROM answers WHERE quiz_id=? AND qid=?", q.id, cur.id).n : 0;
+    // One answer per player per question (enforced by the answers primary key); count only players still in the quiz
+    const answered = cur
+      ? this.get("SELECT COUNT(*) n FROM answers a JOIN players p ON p.quiz_id=a.quiz_id AND p.key=a.key WHERE a.quiz_id=? AND a.qid=?", q.id, cur.id).n
+      : 0;
     const showQ = cur && (L.stage === "question" || L.stage === "reveal" || (L.stage === "leaderboard" && (L.prev === "question" || L.prev === "reveal")));
     let reveal = null;
     if (cur && (L.stage === "reveal" || role === "host")) {
@@ -249,6 +255,8 @@ export class QuizHub extends DurableObject<Env> {
     };
     if (role === "host") {
       s.questions = qs;
+      s.shown = L.shown || [];
+      s.revealed = L.revealed || [];
       s.counts = reveal?.counts || null;
       s.roster = this.all(
         `SELECT p.key, p.name, p.avatar, p.score,
@@ -400,50 +408,77 @@ export class QuizHub extends DurableObject<Env> {
 
   hostAction(q: any, action: string, b: any) {
     const L = q.live;
+    L.shown ||= [];
+    L.revealed ||= [];
     const qs = this.questions(q.id);
     const cur = qs[L.idx];
-    // Points are only ever awarded by "reveal" — moving on without revealing awards nothing.
-    const leaveQuestion = () => {};
+    const n = qs.length;
+    // Show question i to the audience straight away (answers open). Points are only ever awarded by a reveal.
+    const showQ = (i: number) => {
+      const qq = qs[i];
+      L.idx = i;
+      L.stage = "question";
+      L.prev = null;
+      L.deadline = qq.timer ? Date.now() + qq.timer * 1000 : null;
+      if (!L.shown.includes(qq.id)) L.shown.push(qq.id);
+    };
+    // Show question i with its answer revealed (answers closed, points awarded).
+    const revealQ = (i: number) => {
+      const qq = qs[i];
+      L.idx = i;
+      this.score(q, qq);
+      L.stage = "reveal";
+      L.prev = null;
+      L.deadline = null;
+      if (!L.shown.includes(qq.id)) L.shown.push(qq.id);
+      if (!L.revealed.includes(qq.id)) L.revealed.push(qq.id);
+    };
+    const idxArg = () => {
+      const i = parseInt(b.idx);
+      if (!(i >= 0 && i < n)) throw new Error("No such question");
+      return i;
+    };
+    if (!n && !["lobby", "reset", "kick", "leaderboard", "back", "end"].includes(action)) return err("This quiz has no questions");
     switch (action) {
       case "lobby":
         L.stage = "lobby";
         L.deadline = null;
+        L.prev = null;
         break;
-      case "show":
-        if (!cur) return err("This quiz has no questions");
-        L.stage = "question";
-        L.deadline = cur.timer ? Date.now() + cur.timer * 1000 : null;
-        break;
-      case "reveal":
-        if (!cur) return err("No question to reveal");
-        this.score(q, cur);
-        L.stage = "reveal";
-        L.deadline = null;
+      // ----- Questions -----
+      case "start":
+        showQ(0);
         break;
       case "next":
-        leaveQuestion();
-        if (L.idx + 1 >= qs.length) L.stage = "ended";
-        else {
-          L.idx++;
-          L.stage = "ready";
-        }
-        L.deadline = null;
+        if (L.stage === "lobby") showQ(0);
+        else if (L.idx + 1 >= n) return err("That was the last question");
+        else showQ(L.idx + 1);
         break;
-      case "prev":
-        leaveQuestion();
-        if (L.idx > 0) L.idx--;
-        L.stage = "ready";
-        L.deadline = null;
+      case "goto":
+      case "show":
+        showQ(action === "show" ? L.idx : idxArg());
         break;
-      case "goto": {
-        const i = parseInt(b.idx);
-        if (!(i >= 0 && i < qs.length)) return err("No such question");
-        leaveQuestion();
-        L.idx = i;
-        L.stage = "ready";
-        L.deadline = null;
+      case "continue": {
+        const i = qs.findIndex((x: any) => !L.shown.includes(x.id));
+        if (i < 0) return err("Every question has already been shown");
+        showQ(i);
         break;
       }
+      // ----- Answers -----
+      case "reveal":
+        revealQ(L.idx);
+        break;
+      case "answers-start":
+        revealQ(0);
+        break;
+      case "next-answer":
+        if (L.stage === "lobby" || L.stage === "ended") revealQ(0);
+        else if (L.idx + 1 >= n) return err("That was the last question");
+        else revealQ(L.idx + 1);
+        break;
+      case "goto-answer":
+        revealQ(idxArg());
+        break;
       case "leaderboard":
         if (L.stage !== "leaderboard") L.prev = L.stage;
         L.stage = "leaderboard";
@@ -453,7 +488,6 @@ export class QuizHub extends DurableObject<Env> {
         L.prev = null;
         break;
       case "end":
-        leaveQuestion();
         L.stage = "ended";
         L.deadline = null;
         break;
@@ -659,7 +693,7 @@ export class QuizHub extends DurableObject<Env> {
         if (!q) return err("No quiz is open right now", 404);
         return r[1] === "join" ? this.join(q, b) : this.answer(q, b);
       }
-      r = p.match(/^\/api\/host\/(\w+)$/);
+      r = p.match(/^\/api\/host\/([\w-]+)$/);
       if (r && m === "POST") {
         if (!this.pinOk("host", req.headers.get("x-pin"))) return err("PIN required", 403);
         const b: any = await req.json().catch(() => ({}));

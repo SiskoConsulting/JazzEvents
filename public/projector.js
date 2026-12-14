@@ -40,7 +40,7 @@ function render() {
   const body = h("div", { class: "s-body" });
   stage.replaceChildren(top(), body);
   if (!S) return body.append(h("div", { class: "standby" }, h("div", { class: "lbl" }, "Stand by"), h("div", { class: "t" }, "The quiz will begin shortly")));
-  ({ lobby, ready, question: questionV, reveal: questionV, leaderboard: board, ended: board }[S.stage] || lobby)(body);
+  ({ lobby, question: questionV, reveal: questionV, leaderboard: board, ended: board }[S.stage] || lobby)(body);
 }
 
 function update() {
@@ -70,14 +70,9 @@ function drawWall(wall) {
   wall.replaceChildren(...S.recent.slice(0, 30).map((p) => h("div", { class: "chip" }, avatarEl(p.avatar, p.name, Math.round(innerHeight * 0.04)), p.name)));
 }
 
-function ready(body) {
-  body.append(h("div", { class: "ready" }, h("div", { class: "lbl" }, "Get ready"), h("div", { class: "n" }, `Question ${S.idx + 1}`), h("div", { class: "lbl" }, `of ${S.quiz.total}`)));
-  body.append(foot(false));
-}
-
 function questionV(body) {
   const q = S.question;
-  if (!q) return ready(body);
+  if (!q) return;
   const rev = S.stage === "reveal" ? S.reveal : null;
   const total = rev ? rev.counts.reduce((a, b) => a + b, 0) || 1 : 1;
   body.append(

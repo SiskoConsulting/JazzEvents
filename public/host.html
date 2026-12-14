@@ -27,7 +27,15 @@
   .ansbar .meter i { display: block; height: 100%; background: var(--correct); transition: width .4s; }
   .ansbar .tm { font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; }
   .ansbar .tm.low { color: #ffcf6e; }
-  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 1400px) { .ctl { grid-template-columns: 1fr; } }
+  .panel { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; background: var(--surface); }
+  .panel.answers { border: 2px dashed color-mix(in srgb, var(--correct) 55%, var(--line)); }
+  .phead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+  .phead .label { color: var(--text); font-size: 13px; }
+  .phead .muted { font-size: 13px; font-weight: 700; }
+  select.goto { width: auto; flex: 1; min-width: 200px; max-width: 520px; padding: 11px 12px; }
   .actions .btn { font-size: 18px; padding: 14px 24px; }
   .preview { position: relative; aspect-ratio: 16/9; width: min(100%, calc(42vh * 16 / 9)); margin: 0 auto; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
   .preview iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }

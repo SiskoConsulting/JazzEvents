@@ -68,14 +68,14 @@ function layout() {
   );
 }
 
-const stageText = { lobby: "Lobby open", ready: "Ready to show", question: "Question open", reveal: "Answer revealed", leaderboard: "Leaderboard showing", ended: "Quiz finished" };
+const stageText = { lobby: "Lobby open", ready: "Question open", question: "Question open — answers open", reveal: "Answer revealed", leaderboard: "Leaderboard showing", ended: "Final results showing" };
 
 function render() {
   if (!S) return;
   const cur = S.questions[S.idx];
   $("#hd").replaceChildren(
     brandBar(S.brand),
-    h("div", { class: "ti grow" }, h("span", { class: "label" }, "Host console"), h("span", { class: "t" }, S.quiz.title), h("span", { class: "s" }, `${stageText[S.stage]} · ${plural(S.players, "player")} joined · ${S.answered} answered`)),
+    h("div", { class: "ti grow" }, h("span", { class: "label" }, "Host console"), h("span", { class: "t" }, S.quiz.title), h("span", { class: "s" }, `${stageText[S.stage]} · ${plural(S.players, "player")} joined`)),
     h("a", { class: "btn sm", href: "/admin", target: "_blank" }, "Admin"),
     h("button", { class: "btn sm danger", onclick: async () => {
       if (await confirmBox("Reset quiz", "This will reset all scores and players for this quiz - are you sure?")) act("reset");
@@ -97,7 +97,7 @@ function renderCard(cur) {
       card.replaceChildren(h("h2", {}, "No questions yet"), h("p", { class: "muted" }, "Add questions to this quiz in Admin."), actions());
       return;
     }
-    const showCounts = S.stage !== "lobby" && S.stage !== "ready";
+    const showCounts = S.stage !== "lobby";
     card.replaceChildren(
       h("div", { class: "qhead" }, h("span", { class: "n grow" }, `Question ${S.idx + 1} of ${S.quiz.total}`),
         cur.multi ? h("span", { class: "pill" }, "Multiple") : null, cur.timer ? h("span", { class: "pill" }, cur.timer + "s") : null,
@@ -105,7 +105,7 @@ function renderCard(cur) {
       h("div", { class: "qtext" }, cur.text),
       h("div", { class: "opts", id: "hopts" }, cur.options.map((o, i) =>
         h("div", { class: "opt" + (cur.correct.includes(i) ? " correct" : "") }, h("span", { class: "letter" }, LETTERS[i]), h("span", { class: "txt" }, o), showCounts ? h("span", { class: "count", "data-i": i }, "") : null))),
-      h("div", { class: "ansbar" }, h("span", { class: "label" }, "Answered"), h("span", { class: "big", id: "ansn" }), h("div", { class: "meter" }, h("i", { id: "ansm" })), h("span", { class: "muted", id: "anss", style: { fontWeight: 700 } }), h("span", { class: "tm", id: "tmr" })),
+      h("div", { class: "ansbar" }, h("span", { class: "label" }, "Answered this question"), h("span", { class: "big", id: "ansn" }), h("div", { class: "meter" }, h("i", { id: "ansm" })), h("span", { class: "muted", id: "anss", style: { fontWeight: 700 } }), h("span", { class: "tm", id: "tmr" })),
       h("div", { id: "acts" })
     );
     lastActionsKey = "";
@@ -113,28 +113,54 @@ function renderCard(cur) {
   }
   // live counters
   const n = S.answered, p = S.players;
-  $("#ansn").textContent = `${n}/${p}`;
+  $("#ansn").textContent = `${n} of ${p}`;
   $("#ansm").style.width = (p ? (n / p) * 100 : 0) + "%";
-  $("#anss").textContent = S.stage === "question" ? (p - n > 0 ? `${p - n} still to answer` : "Everyone has answered") : "";
+  $("#anss").textContent = S.stage === "question" ? (p - n > 0 ? `${p - n} still to answer` : p ? "Everyone has answered" : "") : S.stage === "reveal" ? "Answers closed" : "";
   if (S.counts) for (const el of card.querySelectorAll("[data-i]")) el.textContent = S.counts[+el.dataset.i] ?? "";
-  const ak = S.stage + S.idx + S.quiz.total;
+  const ak = [S.stage, S.idx, S.quiz.total, (S.shown || []).length, (S.revealed || []).length, S.answered > 0, S.questions.map((q) => q.id).join()].join("|");
   if (ak !== lastActionsKey) {
     lastActionsKey = ak;
     $("#acts").replaceChildren(actions());
   }
 }
 
+let gotoIdx = null;
 function actions() {
-  const st = S.stage, last = S.idx + 1 >= S.quiz.total, none = !S.quiz.total;
-  const primary = { lobby: "show", ready: "show", question: "reveal", reveal: last ? "end" : "next", leaderboard: "back", ended: "" }[st];
-  const b = (id, label, opts = {}) => h("button", { class: "btn" + (primary === id ? " primary" : ""), disabled: opts.disabled, onclick: () => act(id) }, label);
-  return h("div", { class: "actions" },
-    b("lobby", "Open lobby", { disabled: st === "lobby" }),
-    b("show", "Show question to audience", { disabled: none || st === "question" }),
-    b("reveal", "Reveal answer", { disabled: none || st === "reveal" || st === "lobby" }),
-    last ? b("end", "Final results", { disabled: none || st === "ended" }) : b("next", "Next question", { disabled: none }),
-    st === "leaderboard" ? b("back", "Back from leaderboard") : b("leaderboard", "Push leaderboard"),
-    b("prev", "← Previous", { disabled: S.idx === 0 })
+  const st = S.stage, n = S.quiz.total, none = !n, last = S.idx + 1 >= n;
+  const shown = new Set(S.shown || []), revealed = new Set(S.revealed || []);
+  const unshown = S.questions.findIndex((q) => !shown.has(q.id));
+  const open = st === "question";
+  const btn = (label, onclick, { primary, disabled, title } = {}) => h("button", { class: "btn" + (primary ? " primary" : ""), disabled, title, onclick }, label);
+  const guard = async (what) =>
+    !open || (await confirmBox("Answers are still open", `${S.answered} of ${S.players} players have answered question ${S.idx + 1}. ${what} now?`, what, "Cancel"));
+
+  if (gotoIdx == null || gotoIdx >= n) gotoIdx = Math.min(S.idx, Math.max(0, n - 1));
+  const sel = h("select", { class: "input goto", onchange: (e) => (gotoIdx = +e.target.value) },
+    S.questions.map((q, i) => h("option", { value: i, selected: i === gotoIdx },
+      `${i + 1}${revealed.has(q.id) ? " ✓✓" : shown.has(q.id) ? " ✓" : ""} — ${q.text.length > 60 ? q.text.slice(0, 60) + "…" : q.text}`)));
+
+  return h("div", { class: "ctl" },
+    h("div", { class: "panel" },
+      h("div", { class: "phead" }, h("span", { class: "label" }, "Questions"), h("span", { class: "muted" }, "Shows the question — answers open")),
+      h("div", { class: "actions" },
+        st === "lobby"
+          ? btn("▶ Start", () => act("start"), { primary: true, disabled: none })
+          : btn("Next question →", () => act("next"), { primary: st === "question" || st === "reveal", disabled: none || last }),
+        btn("Continue", () => act("continue"), { disabled: none || unshown < 0, title: unshown < 0 ? "Every question has been shown" : `Shows question ${unshown + 1}, the first not yet shown` }),
+        btn("Open lobby", () => act("lobby"), { disabled: st === "lobby" })),
+      h("div", { class: "actions", style: { marginTop: "10px" } }, sel,
+        btn("Show", () => act("goto", { idx: gotoIdx }), { disabled: none }))),
+    h("div", { class: "panel answers" },
+      h("div", { class: "phead" }, h("span", { class: "label" }, "Answers"), h("span", { class: "muted" }, "Reveals the correct answer to everyone")),
+      h("div", { class: "actions" },
+        btn("Reveal answer", async () => (await guard("Reveal answer")) && act("reveal"), { disabled: none || st === "reveal" || st === "lobby" || st === "ended" }),
+        btn("Next with answer →", async () => (await guard("Move on")) && act("next-answer"), { disabled: none || (last && st !== "lobby" && st !== "ended") }),
+        btn("⟲ Answers from Q1", async () => {
+          if (await confirmBox("Go back to question 1", "The projector will show question 1 with its answer, ready to work through the answers in order.", "Go to question 1", "Cancel")) act("answers-start");
+        }, { disabled: none })),
+      h("div", { class: "actions", style: { marginTop: "10px" } },
+        st === "leaderboard" ? btn("Back from leaderboard", () => act("back"), { primary: true }) : btn("Push leaderboard", () => act("leaderboard")),
+        btn("Final results", async () => (await guard("Show final results")) && act("end"), { disabled: st === "ended" })))
   );
 }
 
@@ -165,7 +191,7 @@ function renderList() {
   const item = (q, i) =>
     h("div", { class: "qi" + (i === S.idx ? " cur" : ""), title: i === S.idx ? "" : "Jump to this question", onclick: async () => {
       if (i === S.idx) return;
-      if (await confirmBox("Jump to question " + (i + 1), "The projector will switch to “Get ready” for this question.", "Jump", "Cancel")) act("goto", { idx: i });
+      if (await confirmBox("Show question " + (i + 1), "This question will go straight to the projector and players’ phones with answers open.", "Show it", "Cancel")) act("goto", { idx: i });
     } },
       h("span", { class: "num" }, i + 1 + "."),
       h("span", { class: "tx" }, q.text.length > 140 && i !== S.idx ? q.text.slice(0, 140) + "…" : q.text),

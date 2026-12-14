@@ -48,7 +48,6 @@ function render() {
   if (!ME) return main.replaceChildren(joinForm());
   const st = S.stage;
   if (st === "lobby") return main.replaceChildren(waiting("You're in!", "Waiting for the host to start " + S.quiz.title + "."));
-  if (st === "ready") return main.replaceChildren(waiting(`Question ${S.idx + 1} of ${S.quiz.total}`, "Get ready…"));
   if ((st === "question" || st === "reveal") && S.question) return main.replaceChildren(questionView());
   if (st === "leaderboard" || st === "ended") return main.replaceChildren(standings(st === "ended"));
   main.replaceChildren(waiting("Stand by", ""));
