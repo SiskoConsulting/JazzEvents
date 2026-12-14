@@ -136,9 +136,9 @@ function questionView() {
     submit.onclick = () => send([...sel]);
   }
   const status = rev
-    ? h("div", { class: "result", style: { marginTop: "22px" } }, ME.correct ? "Correct! 🎉" : ME.answer ? "Not this time" : "No answer given")
+    ? h("div", { class: "result", style: { marginTop: "22px" } }, ME.correct ? "You got that right!" : ME.answer ? "Sorry, better luck on the next one!" : "No answer given")
     : ME.answer
-    ? h("p", { class: "muted", style: { fontWeight: 700, marginTop: "18px" } }, "Answer locked in — wait for the reveal.")
+    ? h("p", { class: "muted", style: { fontWeight: 700, marginTop: "18px" } }, "Answer received.")
     : q.multi
     ? h("div", {}, h("p", { class: "muted", style: { fontWeight: 700, margin: "16px 0 0" } }, "Select all that apply"), submit)
     : null;
